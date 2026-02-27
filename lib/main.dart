@@ -1,122 +1,474 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:model_viewer_plus/model_viewer_plus.dart';
 
 void main() {
-  runApp(const MyApp());
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+    DeviceOrientation.portraitUp,
+  ]);
+  runApp(const FlightSimulatorApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class FlightSimulatorApp extends StatelessWidget {
+  const FlightSimulatorApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+      title: 'Flight Simulator',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark().copyWith(
+        scaffoldBackgroundColor: const Color(0xFF090E1A),
+        colorScheme: const ColorScheme.dark(
+          primary: Color(0xFF00D4FF),
+          secondary: Color(0xFF0077FF),
+          surface: Color(0xFF0D1626),
+        ),
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      home: const AircraftViewerPage(),
     );
   }
 }
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
+class AircraftViewerPage extends StatefulWidget {
+  const AircraftViewerPage({super.key});
 
   @override
-  State<MyHomePage> createState() => _MyHomePageState();
+  State<AircraftViewerPage> createState() => _AircraftViewerPageState();
 }
 
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+class _AircraftViewerPageState extends State<AircraftViewerPage>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _pulseController;
+  late Animation<double> _pulseAnimation;
 
-  void _incrementCounter() {
-    setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
-    });
+  final double _altitude = 32000;
+  final double _speed = 850;
+  final double _heading = 270;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      duration: const Duration(seconds: 2),
+      vsync: this,
+    )..repeat(reverse: true);
+    _pulseAnimation = Tween<double>(begin: 0.6, end: 1.0).animate(
+      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pulseController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
+      backgroundColor: const Color(0xFF090E1A),
+      body: Stack(
+        children: [
+          _buildBackground(),
+          Column(
+            children: [
+              _buildTopBar(),
+              Expanded(
+                child: Row(
+                  children: [
+                    _buildLeftPanel(),
+                    Expanded(child: _build3DViewer()),
+                    _buildRightPanel(),
+                  ],
+                ),
+              ),
+              _buildBottomBar(),
+            ],
+          ),
+        ],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+    );
+  }
+
+  Widget _buildBackground() {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment.center,
+          radius: 1.2,
+          colors: [Color(0xFF0D1E3A), Color(0xFF090E1A)],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1626).withValues(alpha: 0.9),
+        border: const Border(
+          bottom: BorderSide(color: Color(0xFF00D4FF), width: 1),
+        ),
+      ),
+      child: Row(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF00D4FF).withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFF00D4FF), width: 1),
+                ),
+                child: const Icon(Icons.flight, color: Color(0xFF00D4FF), size: 20),
+              ),
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'FLIGHT SIMULATOR',
+                    style: TextStyle(
+                      color: Color(0xFF00D4FF),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 3,
+                    ),
+                  ),
+                  Text(
+                    'Aircraft Model Viewer',
+                    style: TextStyle(
+                      color: const Color(0xFF00D4FF).withValues(alpha: 0.6),
+                      fontSize: 10,
+                      letterSpacing: 1.5,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          const Spacer(),
+          _buildStatusBadge('ENGINES', 'ACTIVE', Colors.greenAccent),
+          const SizedBox(width: 16),
+          _buildStatusBadge('NAV', 'ONLINE', const Color(0xFF00D4FF)),
+          const SizedBox(width: 16),
+          _buildStatusBadge('AUTOPILOT', 'ENGAGED', Colors.orangeAccent),
+          const Spacer(),
+          AnimatedBuilder(
+            animation: _pulseAnimation,
+            builder: (context, child) => Opacity(
+              opacity: _pulseAnimation.value,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.redAccent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(color: Colors.redAccent.withValues(alpha: 0.5)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.circle, color: Colors.redAccent, size: 8),
+                    SizedBox(width: 6),
+                    Text(
+                      'LIVE',
+                      style: TextStyle(
+                        color: Colors.redAccent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStatusBadge(String label, String value, Color color) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(color: color.withValues(alpha: 0.6), fontSize: 9, letterSpacing: 1.5),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLeftPanel() {
+    return Container(
+      width: 120,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1626).withValues(alpha: 0.85),
+        border: const Border(right: BorderSide(color: Color(0xFF1A3050), width: 1)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      child: SingleChildScrollView(
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+          children: [
+            _buildHUDGauge('ALT', '32000', 'ft'),
+            const SizedBox(height: 20),
+            _buildHUDGauge('SPD', '850', 'km/h'),
+            const SizedBox(height: 20),
+            _buildHUDGauge('HDG', '270°', ''),
+            const SizedBox(height: 20),
+            _buildVerticalBar('FUEL', 0.72, Colors.greenAccent),
+            const SizedBox(height: 12),
+            _buildVerticalBar('ENG', 0.85, const Color(0xFF00D4FF)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRightPanel() {
+    return Container(
+      width: 120,
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1626).withValues(alpha: 0.85),
+        border: const Border(left: BorderSide(color: Color(0xFF1A3050), width: 1)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      child: SingleChildScrollView(
+        child: Column(
+          children: [
+            _buildHUDGauge('LAT', '40.71°', 'N'),
+            const SizedBox(height: 20),
+            _buildHUDGauge('LON', '74.00°', 'W'),
+            const SizedBox(height: 20),
+            _buildHUDGauge('TEMP', '-56', '°C'),
+            const SizedBox(height: 20),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.2), width: 1),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildControlHint(Icons.touch_app, 'Drag to rotate'),
+                  const SizedBox(height: 6),
+                  _buildControlHint(Icons.zoom_in, 'Pinch to zoom'),
+                ],
+              ),
             ),
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
     );
   }
+
+  Widget _buildControlHint(IconData icon, String label) {
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF00D4FF).withValues(alpha: 0.5), size: 12),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            label,
+            style: TextStyle(
+              color: const Color(0xFF00D4FF).withValues(alpha: 0.5),
+              fontSize: 9,
+              letterSpacing: 0.5,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHUDGauge(String label, String value, String unit) {
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF00D4FF).withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.2), width: 1),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: const Color(0xFF00D4FF).withValues(alpha: 0.6),
+              fontSize: 9,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            child: Text(
+              value,
+              style: const TextStyle(
+                color: Color(0xFF00D4FF),
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'monospace',
+              ),
+            ),
+          ),
+          if (unit.isNotEmpty)
+            Text(
+              unit,
+              style: TextStyle(color: const Color(0xFF00D4FF).withValues(alpha: 0.5), fontSize: 9),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVerticalBar(String label, double value, Color color) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: TextStyle(color: color.withValues(alpha: 0.6), fontSize: 9, letterSpacing: 1.5),
+        ),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: value,
+            backgroundColor: color.withValues(alpha: 0.1),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
+            minHeight: 6,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '${(value * 100).toInt()}%',
+          style: TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+
+  Widget _build3DViewer() {
+    return Stack(
+      children: [
+        ModelViewer(
+          src: 'assets/airplane-model.glb',
+          alt: 'Aircraft 3D Model',
+          autoRotate: false,
+          cameraControls: true,
+          backgroundColor: const Color(0xFF090E1A),
+        ),
+        Positioned.fill(child: CustomPaint(painter: _CornerBracketPainter())),
+        Positioned(
+          bottom: 16,
+          left: 0,
+          right: 0,
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF090E1A).withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.3), width: 1),
+              ),
+              child: const Text(
+                'AIRPLANE MODEL · INTERACTIVE 3D',
+                style: TextStyle(
+                  color: Color(0xFF00D4FF),
+                  fontSize: 10,
+                  letterSpacing: 2,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomBar() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0D1626).withValues(alpha: 0.9),
+        border: const Border(top: BorderSide(color: Color(0xFF00D4FF), width: 1)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          _buildBottomStat(Icons.flight_takeoff, 'DEPARTURE', 'JFK'),
+          _buildBottomStat(Icons.flight_land, 'ARRIVAL', 'LAX'),
+          _buildBottomStat(Icons.access_time, 'ETA', '05:42'),
+          _buildBottomStat(Icons.route, 'DISTANCE', '4,500 km'),
+          _buildBottomStat(Icons.wb_sunny_outlined, 'WEATHER', 'CLEAR'),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomStat(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Icon(icon, color: const Color(0xFF00D4FF).withValues(alpha: 0.5), size: 14),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: const Color(0xFF00D4FF).withValues(alpha: 0.5),
+                fontSize: 9,
+                letterSpacing: 1.5,
+              ),
+            ),
+            Text(
+              value,
+              style: const TextStyle(
+                color: Color(0xFF00D4FF),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CornerBracketPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF00D4FF).withValues(alpha: 0.4)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    const length = 24.0, margin = 20.0;
+    canvas.drawLine(Offset(margin, margin), Offset(margin + length, margin), paint);
+    canvas.drawLine(Offset(margin, margin), Offset(margin, margin + length), paint);
+    canvas.drawLine(Offset(size.width - margin, margin), Offset(size.width - margin - length, margin), paint);
+    canvas.drawLine(Offset(size.width - margin, margin), Offset(size.width - margin, margin + length), paint);
+    canvas.drawLine(Offset(margin, size.height - margin), Offset(margin + length, size.height - margin), paint);
+    canvas.drawLine(Offset(margin, size.height - margin), Offset(margin, size.height - margin - length), paint);
+    canvas.drawLine(Offset(size.width - margin, size.height - margin), Offset(size.width - margin - length, size.height - margin), paint);
+    canvas.drawLine(Offset(size.width - margin, size.height - margin), Offset(size.width - margin, size.height - margin - length), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
