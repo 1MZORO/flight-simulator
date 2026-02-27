@@ -45,10 +45,6 @@ class _AircraftViewerPageState extends State<AircraftViewerPage>
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
 
-  final double _altitude = 32000;
-  final double _speed = 850;
-  final double _heading = 270;
-
   @override
   void initState() {
     super.initState();
@@ -364,32 +360,39 @@ class _AircraftViewerPageState extends State<AircraftViewerPage>
     return Stack(
       children: [
         ModelViewer(
-          src: 'assets/airplane-model.glb',
+          src: 'assets/axis_fighter_plane.glb',
           alt: 'Aircraft 3D Model',
-          autoRotate: false,
+          autoRotate: true,
           cameraControls: true,
-          backgroundColor: const Color(0xFF090E1A),
+          disableZoom: false,
+          backgroundColor: Colors.blueAccent.shade100,
         ),
-        Positioned.fill(child: CustomPaint(painter: _CornerBracketPainter())),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(painter: _CornerBracketPainter()),
+          ),
+        ),
         Positioned(
           bottom: 16,
           left: 0,
           right: 0,
-          child: Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF090E1A).withValues(alpha: 0.7),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.3), width: 1),
-              ),
-              child: const Text(
-                'AIRPLANE MODEL · INTERACTIVE 3D',
-                style: TextStyle(
-                  color: Color(0xFF00D4FF),
-                  fontSize: 10,
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.w600,
+          child: IgnorePointer(
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF090E1A).withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: const Color(0xFF00D4FF).withValues(alpha: 0.3), width: 1),
+                ),
+                child: const Text(
+                  'AIRPLANE MODEL · INTERACTIVE 3D',
+                  style: TextStyle(
+                    color: Color(0xFF00D4FF),
+                    fontSize: 10,
+                    letterSpacing: 2,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
